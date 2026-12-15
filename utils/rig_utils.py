@@ -64,58 +64,30 @@ def get_rigs():
             }
 
 
-def get_unmatched_joints(hide_matched=False):
+def get_unmatched_joints(hide_matched=False, rigs=None):
+    """Return old/source-only append records and new/target-only trim records.
+
+    ``hide_matched`` is retained for API compatibility but no longer hides bones.
+    Explicit rig references prevent mode/active-object changes from reversing roles.
+    Both lists contain stable metadata, never transient EditBone references.
     """
-    Sample the joints in source rig that do not exist in target rig
-    
-    Args:
-        hide_matched: If True, hides any matched bones and displays only the unmatched
-    
-    Returns:
-        Dictionary with 'trim' and 'append' lists of bones
-    """
-    rigs = get_rigs()
-    matched_target_bones = []
-    unmatched_target_bones = []
-    
-    bpy.context.view_layer.objects.active = rigs['source']
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.context.view_layer.objects.active = rigs['target']
-    bpy.ops.object.mode_set(mode='EDIT')
+    rigs = rigs if rigs is not None else get_rigs()
+    source = rigs['source']
+    target = rigs['target']
 
-    # Iterate through bones in source rig
-    for bone_source in rigs['source'].data.edit_bones:
-        # Check if the corresponding bone exists in target rig
-        bone_target = rigs['target'].data.edit_bones.get(bone_source.name)
-        if not bone_target:
-            if bone_source.parent:
-                parent = bone_source.parent.name
-                is_connected = bone_source.use_connect
-            else:
-                parent = None
-                is_connected = False
-            matched_target_bones.append({
-                'bone': bone_source.name,
-                'parent': parent,
-                'is_connected': is_connected
-            })
-        elif hide_matched:
-            bone_target.hide = True
-    
-    if hide_matched:
-        for bone in rigs['target'].data.edit_bones:
-            if bone.hide == False:
-                unmatched_target_bones.append(bone)
+    def records(rig, names):
+        bones = rig.data.edit_bones if rig.mode == 'EDIT' else rig.data.bones
+        return [{'bone': name,
+                 'parent': bones[name].parent.name if bones[name].parent else None,
+                 'is_connected': bones[name].use_connect}
+                for name in sorted(names)]
 
-    print("----------------------------------bones to append")
-    for b in matched_target_bones:
-        print(b)
-
-    print("----------------------------------bones to trim")
-    for b in unmatched_target_bones:
-        print(b)
-
-    return {"trim": matched_target_bones, "append": unmatched_target_bones}
+    source_bones = source.data.edit_bones if source.mode == 'EDIT' else source.data.bones
+    target_bones = target.data.edit_bones if target.mode == 'EDIT' else target.data.bones
+    source_names = set(source_bones.keys())
+    target_names = set(target_bones.keys())
+    return {'append': records(source, source_names - target_names),
+            'trim': records(target, target_names - source_names)}
 
 
 def is_duplicate_bone(bone, list_of_dupes):

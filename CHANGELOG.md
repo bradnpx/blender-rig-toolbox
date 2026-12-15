@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 1.6.0 - Two-pass rest-pose fitting
+
+- Replace the existing `wsh.match_rigs` implementation with world-space head/tail/roll transfer.
+- Normalize the replacement armature's object and delta transforms while preserving child-object world transforms.
+- Fit unmatched bones from their original rigid offsets to matched ancestors or same-side nearby segments.
+- Preserve the newer rig's parenting, constraints, drivers, properties, and deform weights; report conflicting connected joints and missing counterparts.
+- Recalibrate bone and armature-object Child Of and Stretch To constraints through Blender's native operators.
+- Restore mutes, influences, driver states, and selection; roll back geometry/transforms/constraints on failure.
+- Fix active-object role reversal and remove visibility-dependent unmatched classification.
+- Add a Blender Text Editor validation report, selection guidance, regression tests, and compatibility CI.
+
 ## Version 1.5.0 - Modular Restructure
 
 ### Major Changes

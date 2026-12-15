@@ -19,6 +19,7 @@ class WSH_PT_sidebar(Panel):
         
         # Main rig operations
         col.label(text='Rig Operations:', icon='ARMATURE_DATA')
+        col.label(text='Match: active = new, other = fitted')
         col.operator('wsh.match_rigs', text='Match Rigs')
         col.operator('wsh.detach_bones', text='Detach Bones')
         col.operator('wsh.attach_bones', text='Attach Bones')
