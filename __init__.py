@@ -6,7 +6,7 @@ bl_info = {
     'name': 'Rig Toolbox',
     'description': 'A collection of homemade tools to improve workflow',
     'author': 'Brad Napoliello',
-    'version': (1, 5, 0),
+    'version': (1, 6, 0),
     'blender': (4, 5, 0),
     'location': 'View3D > Sidebar > Rig Toolbox',
     'warning': '',

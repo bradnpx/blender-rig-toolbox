@@ -1,0 +1,50 @@
+name: Blender regression tests
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rest-pose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '4.5.0'
+            series: '4.5'
+          - version: '5.3.1'
+            series: '5.3'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxi6 libxrender1 libxxf86vm1
+      - name: Download official Blender and verify checksum
+        env:
+          VERSION: ${{ matrix.version }}
+          SERIES: ${{ matrix.series }}
+        run: |
+          BASE="https://download.blender.org/release/Blender${SERIES}"
+          ARCHIVE="blender-${VERSION}-linux-x64.tar.xz"
+          curl --fail --location --retry 3 "${BASE}/${ARCHIVE}" -o "${ARCHIVE}"
+          curl --fail --location --retry 3 "${BASE}/blender-${VERSION}.sha256" -o checksums.txt
+          grep "${ARCHIVE}$" checksums.txt | sha256sum --check -
+          tar -xf "${ARCHIVE}" -C "${RUNNER_TEMP}"
+      - name: Run add-on regression tests in Blender
+        env:
+          VERSION: ${{ matrix.version }}
+          BLENDER_USER_CONFIG: ${{ runner.temp }}/blender-user/config
+          BLENDER_USER_SCRIPTS: ${{ runner.temp }}/blender-user/scripts
+          BLENDER_USER_EXTENSIONS: ${{ runner.temp }}/blender-user/extensions
+        run: |
+          mkdir -p "$BLENDER_USER_CONFIG" "$BLENDER_USER_SCRIPTS" "$BLENDER_USER_EXTENSIONS"
+          "${RUNNER_TEMP}/blender-${VERSION}-linux-x64/blender" \
+            --background --factory-startup --python-exit-code 1 \
+            --python tests/test_rest_pose.py
